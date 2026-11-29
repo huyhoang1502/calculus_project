@@ -1,41 +1,31 @@
-"""
-Polar Curves - Simulation Video (Calculus 1, MT1003, Group 5, HCMUT)
-Render one scene:   py -m manim -qm polar_video.py TangentProof
-Render everything:  .\render_all.ps1 m        (l = low, m = medium, h = high)
-"""
 from manim import *
 import numpy as np
 
 config.background_color = "#0e1124"
 
-# ------------------------------------------------------------------ palette
-C_CARD = "#ff6b6b"   # cardioid
-C_ROSE = "#4dd0e1"   # rose
-C_SPIR = "#ffd166"   # spiral / highlighted point
-C_TAN = "#7bed9f"    # tangent line
-C_AREA = "#6c8cff"   # area / sectors
-C_WARN = "#ff9f43"   # warnings, limits
+
+C_CARD = "#ff6b6b"
+C_ROSE = "#4dd0e1"
+C_SPIR = "#ffd166"
+C_TAN = "#7bed9f"
+C_AREA = "#6c8cff"
+C_WARN = "#ff9f43"
 GRID = "#6b7394"
 
-MEMBERS = ["Âu Hoàng Huy", "Trần Đức Nhân", "Yìu Văn Thăng", "Hoàng Bảo Sơn", "Nguyễn Tuệ Minh"]  
-SUPERVISOR = "Trương Văn Trí"
+MEMBERS = ["Âu Hoàng Huy", "Trần Đức Nhân", "Yìu Văn Thăng", "Hoàng Bảo Sơn", "Nguyễn Tuệ Minh"]
+SUPERVISOR = "Dr. Cris L. Armada"
 
 _trap = getattr(np, "trapezoid", None) or np.trapz
 
 
-# ------------------------------------------------------------------ the curves used in the video
-def card(t):  return 1 + np.cos(t)          # cardioid r = 1 + cos(theta)
+def card(t):  return 1 + np.cos(t)
 def dcard(t): return -np.sin(t)
-def rose(t):  return np.cos(2 * t)          # rose r = cos(2 theta)
+def rose(t):  return np.cos(2 * t)
 def drose(t): return -2 * np.sin(2 * t)
 
-A_S = 0.5                                    # nautilus spiral r = a e^(b theta), a in cm
-B_S = np.log((1 + np.sqrt(5)) / 2) / (np.pi / 2)   # golden ratio per quarter turn
-def nautilus(t): return A_S * np.exp(B_S * t)
 
 
 def slope(f, df, th):
-    """dy/dx of r = f(theta) at theta (the formula proved in Result 1)."""
     num = df(th) * np.sin(th) + f(th) * np.cos(th)
     den = df(th) * np.cos(th) - f(th) * np.sin(th)
     return float(np.clip(num / den, -99, 99)) if abs(den) > 1e-12 else 99.0
@@ -46,12 +36,24 @@ def trap_n(fun, a, b, n):
     return float(_trap(fun(t), t))
 
 
-# ------------------------------------------------------------------ helpers
+R_IN, R_OUT, TURNS = 60.0, 146.0, 750
+THETA_G = TAU * TURNS
+B_G = (R_OUT - R_IN) / THETA_G
+
+
+def groove_length():
+    u = lambda x: x * np.sqrt(x ** 2 + B_G ** 2) + B_G ** 2 * np.log(x + np.sqrt(x ** 2 + B_G ** 2))
+    return (u(R_OUT) - u(R_IN)) / (2 * B_G)
+
+
+def num(x, d=1):
+    return f"{x:,.{d}f}".replace(",", "{,}")
+
+
 class Frame:
-    """A polar grid placed anywhere on screen. pt(r, theta) -> screen point."""
 
     def __init__(self, R=2.0, size=5.0, center=ORIGIN, step=0.5, spokes=24):
-        self.R, self.u = R, size / (2 * R)       # u = screen units per unit of r
+        self.R, self.u = R, size / (2 * R)
         self.c = np.array(center, dtype=float)
         self.step, self.spokes = step, spokes
 
@@ -76,12 +78,10 @@ class Frame:
                                   color=color, stroke_width=width)
 
     def wedge(self, r, a, b, color=C_AREA, opacity=0.6):
-        """Thin circular sector of radius r between angles a and b."""
         pts = [self.c] + [self.pt(r, t) for t in np.linspace(a, b, 6)]
         return Polygon(*pts, stroke_width=1, stroke_color=WHITE, fill_color=color, fill_opacity=opacity)
 
     def region(self, f, a, b, color=C_AREA, opacity=0.4):
-        """Region between the pole and the curve for theta in [a, b]."""
         pts = [self.c] + [self.pt(f(t), t) for t in np.linspace(a, b, 90)]
         return Polygon(*pts, stroke_width=0, fill_color=color, fill_opacity=opacity)
 
@@ -112,7 +112,6 @@ def fit(m, w):
 
 
 def stack(items, width, anchor):
-    """Arrange mobjects in a left-aligned column, fit to width, put top-left at anchor."""
     g = VGroup(*items).arrange(DOWN, aligned_edge=LEFT, buff=0.28)
     fit(g, width)
     g.move_to(anchor, aligned_edge=UL)
@@ -135,7 +134,6 @@ class TimedScene(Scene):
             self.play(FadeOut(*gone), run_time=run_time)
 
 
-# ================================================================== 0:00-0:20  HOOK
 class Hook(TimedScene):
     DURATION = 20
 
@@ -161,7 +159,6 @@ class Hook(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 0:20-0:40  BACKGROUND
 class Background(TimedScene):
     DURATION = 20
 
@@ -199,7 +196,6 @@ class Background(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 0:40-1:05  DEFINITIONS
 class Definitions(TimedScene):
     DURATION = 25
 
@@ -216,7 +212,7 @@ class Definitions(TimedScene):
         eq = MathTex(r"r=f(\theta),\qquad \alpha\le\theta\le\beta").move_to(RIGHT * 3.4 + UP * 2.2)
         self.play(Write(eq), run_time=1.5)
 
-        # slider
+
         nl = NumberLine(x_range=[0, TAU, PI / 2], length=5.2, include_ticks=True, color=GREY_B).move_to(RIGHT * 3.4 + DOWN * 1.6)
         marks = VGroup(*[MathTex(s).scale(0.6).next_to(nl.n2p(v), DOWN, buff=0.15)
                          for s, v in [("0", 0), (r"\pi", PI), (r"2\pi", TAU)]])
@@ -237,7 +233,6 @@ class Definitions(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 1:05-2:05  RESULT 1: TANGENT
 class TangentProof(TimedScene):
     DURATION = 40
 
@@ -274,7 +269,7 @@ class TangentProof(TimedScene):
         box = SurroundingRectangle(blocks[2][1], color=C_TAN, buff=0.1)
         self.play(Create(box), run_time=0.6)
 
-        # tangent line slides along the curve
+
         tr = ValueTracker(0.3)
         tang = always_redraw(lambda: F.tangent(card, dcard, tr.get_value()))
         pdot = always_redraw(lambda: Dot(F.pt(card(tr.get_value()), tr.get_value()), color=C_SPIR, radius=0.09))
@@ -287,7 +282,7 @@ class TangentProof(TimedScene):
         self.play(tr.animate.set_value(PI / 2), run_time=1.5)
         sl_num.clear_updaters()
 
-        # ---- Example 1: cardioid at theta = pi/2
+
         self.play(FadeOut(col), FadeOut(box), run_time=0.7)
         fin = MathTex(r"\frac{dy}{dx}=\frac{f'\sin\theta+f\cos\theta}{f'\cos\theta-f\sin\theta}", color=C_TAN).scale(0.75)
         fin.move_to(LEFT * 6.9 + UP * 2.6, aligned_edge=UL)
@@ -301,7 +296,7 @@ class TangentProof(TimedScene):
         self.play(Write(a2), run_time=2.5)
         self.wait(2.0)
 
-        # ---- Example 2: rose r = cos 2theta at theta = pi/6
+
         self.play(FadeOut(ex1), run_time=0.6)
         self.wipe(keep=[head, fin], run_time=0.8)
         F2 = Frame(R=1.0, size=4.6, center=RIGHT * 3.7, step=0.25)
@@ -320,7 +315,6 @@ class TangentProof(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 2:05-3:05  RESULT 2: AREA
 class AreaProof(TimedScene):
     DURATION = 40
 
@@ -331,7 +325,7 @@ class AreaProof(TimedScene):
         outline = F.curve(card, 0, TAU, C_CARD)
         self.play(FadeIn(F.grid()), Create(outline), run_time=2)
 
-        # sectors: N = 6 -> 18 -> 60
+
         s6 = make_sectors(F, card, 6, 0, TAU)
         s18 = make_sectors(F, card, 18, 0, TAU)
         s60 = make_sectors(F, card, 60, 0, TAU)
@@ -358,7 +352,7 @@ class AreaProof(TimedScene):
         self.play(Create(box), run_time=0.6)
         self.wait(1.0)
 
-        # ---- Example 1: cardioid
+
         self.play(FadeOut(col), FadeOut(box), run_time=0.7)
         h1 = Text("Example 1: cardioid r = 1 + cos θ, 0 ≤ θ ≤ 2π", font_size=24, color=C_CARD)
         l1 = MathTex(r"A=\tfrac12\int_0^{2\pi}(1+2\cos\theta+\cos^{2}\theta)\,d\theta")
@@ -369,7 +363,7 @@ class AreaProof(TimedScene):
         self.play(Write(l2), run_time=2.2)
         self.wait(2.5)
 
-        # ---- Example 2: one rose petal
+
         self.play(FadeOut(ex1), run_time=0.6)
         self.wipe(keep=[head], run_time=0.8)
         F2 = Frame(R=1.0, size=4.8, center=LEFT * 3.4, step=0.25)
@@ -387,7 +381,6 @@ class AreaProof(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 3:05-3:25  ARC LENGTH (extra)
 class ArcLength(TimedScene):
     DURATION = 20
 
@@ -425,7 +418,6 @@ class ArcLength(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 3:25-3:55  COUNTEREXAMPLE
 class Counterexample(TimedScene):
     DURATION = 30
 
@@ -466,14 +458,13 @@ class Counterexample(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 3:55-4:30  CASE 1: ANTENNA
 class CaseAntenna(TimedScene):
     DURATION = 35
 
     def construct(self):
         self.add(heading("Case study 1: antenna radiation pattern"))
         F = Frame(R=2.0, size=4.8, center=LEFT * 3.2, step=0.5)
-        th0 = float(np.arccos(np.sqrt(2) - 1))              # half-power angle
+        th0 = float(np.arccos(np.sqrt(2) - 1))
         t = np.linspace(-PI, PI, 20001)
         A_tot = 0.5 * float(_trap(card(t) ** 2, t))
         tb = np.linspace(-th0, th0, 20001)
@@ -491,7 +482,7 @@ class CaseAntenna(TimedScene):
         model.move_to(RIGHT * 0.2 + UP * 2.8, aligned_edge=UL)
         self.play(FadeIn(model), run_time=1.5)
 
-        # beam wedge, rays and tangent at the half-power angle
+
         beam = F.region(card, -th0, th0, C_AREA, 0.4)
         ray_a = DashedLine(F.c, F.pt(2.0, th0), color=C_SPIR)
         ray_b = DashedLine(F.c, F.pt(2.0, -th0), color=C_SPIR)
@@ -515,9 +506,7 @@ class CaseAntenna(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 4:30-5:05  CASE 2: ORBIT
 def kepler_theta(M, e):
-    """True anomaly theta (0..2pi) from mean anomaly M (Kepler's equation by Newton)."""
     E = M
     for _ in range(40):
         E = E - (E - e * np.sin(E) - M) / (1 - e * np.cos(E))
@@ -528,113 +517,121 @@ class CaseOrbit(TimedScene):
     DURATION = 35
 
     def construct(self):
-        self.add(heading("Case study 2: Mars orbit (Kepler's second law)"))
-        a, e_vis = 1.524, 0.55                      # a in AU; e exaggerated only for the picture
-        p_vis = a * (1 - e_vis ** 2)
-        rr = lambda t: p_vis / (1 + e_vis * np.cos(t))
-        F = Frame(R=2.5, size=5.0, center=LEFT * 2.6, step=0.5)
+        self.add(heading("Case study 2: satellite orbit (Kepler's second law)"))
+        a, e = 8000.0, 0.15
+        p = a * (1 - e ** 2)
+        r_min, r_max = p / (1 + e), p / (1 - e)
+        rr = lambda t: p / (1 + e * np.cos(t))
+        drr = lambda t: p * e * np.sin(t) / (1 + e * np.cos(t)) ** 2
+        tt = np.linspace(0, TAU, 100001)
+        A_num = 0.5 * float(_trap(rr(tt) ** 2, tt))
+        L_num = float(_trap(np.sqrt(rr(tt) ** 2 + drr(tt) ** 2), tt))
+        F = Frame(R=10000.0, size=5.0, center=LEFT * 3.0, step=2500.0)
 
-        e_m = 0.0934                                # real Mars eccentricity
-        p_m = a * (1 - e_m ** 2)
-        tt = np.linspace(0, TAU, 40001)
-        A_num = 0.5 * float(_trap((p_m / (1 + e_m * np.cos(tt))) ** 2, tt))
-        A_ex = np.pi * a * a * np.sqrt(1 - e_m ** 2)
-        T_yr = a ** 1.5
-
-        thetas = [0.0] + [kepler_theta(TAU * k / 8, e_vis) for k in range(1, 8)] + [TAU]
+        n_sec = 6
+        thetas = [kepler_theta(TAU * k / n_sec, e) for k in range(n_sec)] + [TAU]
         areas = []
-        for k in range(8):
+        for k in range(n_sec):
             x = np.linspace(thetas[k], thetas[k + 1], 4001)
             areas.append(0.5 * float(_trap(rr(x) ** 2, x)))
 
-        sun = Dot(F.c, color=C_SPIR, radius=0.14)
-        sun_l = Text("Sun", font_size=20, color=C_SPIR).next_to(sun, DOWN, buff=0.1)
+        earth = Dot(F.c, color=C_AREA, radius=0.14)
+        earth_l = Text("Earth", font_size=20, color=C_AREA).next_to(earth, UP, buff=0.12)
         orbit = F.curve(rr, 0, TAU, C_CARD)
-        self.play(FadeIn(F.grid()), Create(orbit), FadeIn(sun), FadeIn(sun_l), run_time=3)
+        self.play(FadeIn(F.grid()), Create(orbit), FadeIn(earth), FadeIn(earth_l), run_time=3)
+
+        peri = Dot(F.pt(r_min, 0), color=C_SPIR, radius=0.08)
+        apo = Dot(F.pt(r_max, PI), color=C_SPIR, radius=0.08)
+        peri_l = Text(f"periapsis {r_min:.0f} km", font_size=18, color=C_SPIR).next_to(peri, DOWN, buff=0.15)
+        apo_l = Text(f"apoapsis {r_max:.0f} km", font_size=18, color=C_SPIR).next_to(apo, DOWN, buff=0.15)
+        self.play(FadeIn(peri), FadeIn(apo), FadeIn(peri_l), FadeIn(apo_l), run_time=1)
 
         it = [
             MathTex(r"r=\dfrac{p}{1+e\cos\theta},\quad p=a(1-e^{2})"),
-            Text(f"Mars: a = 1.524 AU, e = 0.0934  →  p = {p_m:.3f} AU", font_size=20),
-            Text("(picture drawn with e = 0.55 so the effect is visible)", font_size=17, color=GREY_B),
+            Text(f"a = 8000 km, e = 0.15  →  p = {p:.0f} km", font_size=20),
         ]
-        col = stack(it, 5.7, RIGHT * 0.7 + UP * 2.7)
+        stack(it, 5.9, RIGHT * 0.7 + UP * 2.7)
         for m in it:
             self.play(FadeIn(m), run_time=1.2)
 
         M = ValueTracker(0.0)
-        pos = lambda: kepler_theta(M.get_value(), e_vis)
-        planet = always_redraw(lambda: Dot(F.pt(rr(pos()), pos()), color=C_ROSE, radius=0.1))
+        pos = lambda: kepler_theta(M.get_value(), e)
+        sat = always_redraw(lambda: Dot(F.pt(rr(pos()), pos()), color=C_ROSE, radius=0.1))
         link = always_redraw(lambda: Line(F.c, F.pt(rr(pos()), pos()), color=C_ROSE, stroke_width=2))
-        self.add(link, planet)
-        cols = color_gradient([C_AREA, C_ROSE], 8)
-        for k in range(8):
+        self.add(link, sat)
+        cols = color_gradient([C_AREA, C_ROSE], n_sec)
+        for k in range(n_sec):
             sec = F.region(rr, thetas[k], thetas[k + 1], cols[k], 0.45)
-            self.play(M.animate.set_value(TAU * (k + 1) / 8), FadeIn(sec), run_time=0.9, rate_func=linear)
+            self.play(M.animate.set_value(TAU * (k + 1) / n_sec), FadeIn(sec), run_time=0.9, rate_func=linear)
 
-        r1 = MathTex(r"\frac{dA}{dt}=\tfrac12 r^{2}\dot\theta=\frac h2=\text{const}", color=C_TAN)
-        r2 = MathTex(rf"\Delta t=\tfrac T8:\quad A_1={areas[0]:.3f},\ A_5={areas[4]:.3f}\ \mathrm{{AU}}^2", color=C_SPIR)
-        r3 = MathTex(rf"\tfrac12\int_0^{{2\pi}}r^{{2}}d\theta={A_num:.5f}\ \approx\ \pi ab={A_ex:.5f}\ \mathrm{{AU}}^2")
-        col2 = stack([r1, r2, r3], 5.7, RIGHT * 0.7 + UP * 0.6)
-        self.play(Write(r1), run_time=1.8)
-        self.play(Write(r2), run_time=1.8)
-        self.play(Write(r3), run_time=1.8)
-        note = Text(f"Kepler III: T = a^1.5 = {T_yr:.2f} yr.  Valid: 2-body, no perturbations.",
+        res = [
+            MathTex(r"\frac{dA}{dt}=\tfrac12 r^{2}\dot\theta=\frac h2=\text{const}", color=C_TAN),
+            MathTex(rf"\Delta t=\tfrac T6:\ A_1={areas[0] / 1e7:.3f}\times10^{{7}},\ A_4={areas[3] / 1e7:.3f}\times10^{{7}}\ \mathrm{{km}}^2", color=C_SPIR),
+            MathTex(rf"A=\tfrac12\int_0^{{2\pi}}r^{{2}}d\theta=\pi ab={A_num / 1e8:.3f}\times10^{{8}}\ \mathrm{{km}}^2"),
+            MathTex(rf"L=\int_0^{{2\pi}}\sqrt{{r^{{2}}+r'^{{2}}}}\,d\theta={num(L_num)}\ \mathrm{{km}}", color=C_SPIR),
+        ]
+        for m in res:
+            m.scale(0.8)
+        stack(res, 6.2, RIGHT * 0.7 + UP * 0.8)
+        for m in res:
+            self.play(Write(m), run_time=1.8)
+        note = Text("Valid: two-body motion, Earth as a point mass, no drag or perturbations.",
                     font_size=18, color=C_WARN)
-        fit(note, 6.0).move_to(RIGHT * 3.4 + DOWN * 3.3)
+        fit(note, 6.2).move_to(RIGHT * 3.6 + DOWN * 3.3)
         self.play(FadeIn(note), run_time=0.8)
         self.pad_to()
 
 
-# ================================================================== 5:05-5:40  CASE 3: NAUTILUS SPIRAL
 class CaseSpiral(TimedScene):
     DURATION = 35
 
     def construct(self):
-        self.add(heading("Case study 3: natural spiral (nautilus)"))
-        T1 = 3 * PI
-        F = Frame(R=10.0, size=5.0, center=LEFT * 3.2, step=2.5)       # radius in cm
-        r_end = nautilus(T1)
-        L_closed = np.sqrt(1 + B_S ** 2) / B_S * (r_end - A_S)
-        tt = np.linspace(0, T1, 200001)
-        L_num = float(_trap(np.sqrt(nautilus(tt) ** 2 + (B_S * nautilus(tt)) ** 2), tt))
-        psi = np.degrees(np.arctan(1 / B_S))
+        self.add(heading("Case study 3: vinyl record groove (Archimedean spiral)"))
+        L = groove_length()
+        A = np.pi * (R_OUT ** 2 - R_IN ** 2)
+        F = Frame(R=150.0, size=5.0, center=LEFT * 3.2, step=50.0)
 
-        spiral = F.curve(nautilus, 0, T1, C_SPIR, 4)
-        spokes = VGroup(*[DashedLine(F.c, F.pt(nautilus(k * PI / 2), k * PI / 2), color=GREY_B, stroke_width=1.5)
-                          for k in range(0, 7)])
-        self.play(FadeIn(F.grid()), run_time=1)
-        self.play(Create(spiral), run_time=5)
-        self.play(FadeIn(spokes), run_time=1)
+        shown_turns = 10
+        b_shown = (R_OUT - R_IN) / (TAU * shown_turns)
+        groove = F.curve(lambda t: R_IN + b_shown * t, 0, TAU * shown_turns, C_SPIR, 3)
+        inner = Circle(radius=R_IN * F.u, color=C_WARN, stroke_width=2).move_to(F.c)
+        outer = Circle(radius=R_OUT * F.u, color=C_TAN, stroke_width=2).move_to(F.c)
+        l_in = MathTex(r"r_0", color=C_WARN).scale(0.7).next_to(F.pt(R_IN, -PI / 2), DOWN, buff=0.05)
+        l_out = MathTex(r"R_{\max}", color=C_TAN).scale(0.7).next_to(F.pt(R_OUT, PI / 2), UP, buff=0.05)
+        self.play(FadeIn(F.grid()), Create(inner), Create(outer), FadeIn(l_in), FadeIn(l_out), run_time=1.5)
+        self.play(Create(groove), run_time=5)
+        drawn = Text(f"drawn with {shown_turns} turns; one real side has {TURNS}", font_size=18, color=GREY_B)
+        drawn.move_to(F.c + DOWN * 3.0)
+        self.play(FadeIn(drawn), run_time=0.8)
 
         it = [
-            MathTex(rf"r=a\,e^{{b\theta}},\quad a=0.5\,\mathrm{{cm}},\ b=\tfrac{{\ln\varphi}}{{\pi/2}}={B_S:.4f}"),
-            Text("Each quarter turn multiplies r by φ ≈ 1.618 (golden-ratio model)", font_size=19, color=GREY_B),
-            MathTex(rf"r'=br\ \Rightarrow\ \tan\psi=\tfrac{{r}}{{r'}}=\tfrac1b\ \Rightarrow\ \psi={psi:.1f}^\circ\ (\text{{constant}})", color=C_TAN),
-            MathTex(r"L=\int_0^{3\pi}\!\sqrt{r^{2}+r'^{2}}\,d\theta=\frac{\sqrt{1+b^{2}}}{b}\,[r(3\pi)-r(0)]"),
-            MathTex(rf"L={L_closed:.2f}\ \mathrm{{cm}}\quad(\text{{numeric: }}{L_num:.2f}\ \mathrm{{cm}})", color=C_SPIR),
+            MathTex(rf"r=r_0+b\theta,\quad r_0={R_IN:.0f},\ R_{{\max}}={R_OUT:.0f}\ \mathrm{{mm}},\ N={TURNS}"),
+            MathTex(rf"b=\frac{{R_{{\max}}-r_0}}{{2\pi N}}={B_G:.5f}\ \mathrm{{mm/rad}}"),
+            Text(f"dr/dθ = b is constant: pitch 2πb = {2 * np.pi * B_G:.4f} mm per turn", font_size=19, color=C_TAN),
+            MathTex(r"L=\int_0^{2\pi N}\sqrt{(r_0+b\theta)^{2}+b^{2}}\,d\theta", color=C_TAN),
+            MathTex(rf"L={num(L)}\ \mathrm{{mm}}\approx{L / 1000:.1f}\ \mathrm{{m}}", color=C_SPIR),
+            MathTex(rf"A=\pi(R_{{\max}}^{{2}}-r_0^{{2}})={num(A)}\ \mathrm{{mm}}^2", color=C_SPIR),
         ]
-        col = stack(it, 6.1, RIGHT * 0.2 + UP * 2.7)
+        stack(it, 6.1, RIGHT * 0.2 + UP * 2.7)
         for m in it:
             self.play(Write(m) if isinstance(m, MathTex) else FadeIn(m), run_time=2.0)
-        warn = Text("Idealised: real shells vary in b and stop growing. Fit a, b from measurements.",
-                    font_size=18, color=C_WARN).move_to(DOWN * 3.3)
+        warn = Text("Idealised: constant pitch, no audio modulation of the groove.",
+                    font_size=18, color=C_WARN)
+        fit(warn, 6.2).move_to(RIGHT * 3.4 + DOWN * 3.3)
         self.play(FadeIn(warn), run_time=1)
         self.pad_to()
 
 
-# ================================================================== 5:40-6:10  NUMERICAL VERIFICATION
 class Verification(TimedScene):
     DURATION = 30
 
     def construct(self):
         self.add(heading("Numerical verification (trapezoid rule, N subintervals)"))
-        T1 = 3 * PI
-        L_naut = np.sqrt(1 + B_S ** 2) / B_S * (nautilus(T1) - A_S)
         quantities = [
             ("Cardioid L", 8.0, lambda n: trap_n(lambda t: np.sqrt(card(t) ** 2 + dcard(t) ** 2), 0, TAU, n), C_CARD),
             ("Spiral r=θ, A", 4 * np.pi ** 3 / 3, lambda n: trap_n(lambda t: 0.5 * t ** 2, 0, TAU, n), C_ROSE),
-            ("Nautilus L", L_naut,
-             lambda n: trap_n(lambda t: np.sqrt(nautilus(t) ** 2 + (B_S * nautilus(t)) ** 2), 0, T1, n), C_SPIR),
+            ("Vinyl groove L", groove_length(),
+             lambda n: trap_n(lambda t: np.sqrt((R_IN + B_G * t) ** 2 + B_G ** 2), 0, THETA_G, n), C_SPIR),
         ]
 
         rows = []
@@ -655,15 +652,15 @@ class Verification(TimedScene):
         self.wait(4)
         self.play(FadeOut(table), run_time=0.8)
 
-        # convergence plot
+
         Ns = [10, 20, 40, 80, 160, 320, 640, 1280]
-        axes = Axes(x_range=[1, 3.2, 0.5], y_range=[-11, 0, 2], x_length=8, y_length=4.2, tips=False,
+        axes = Axes(x_range=[1, 3.2, 0.5], y_range=[-16, 0, 2], x_length=8, y_length=4.2, tips=False,
                     axis_config={"include_numbers": True, "font_size": 22}).move_to(LEFT * 1.6 + DOWN * 0.4)
         xl = MathTex(r"\log_{10}N").scale(0.7).next_to(axes, DOWN, buff=0.2)
         yl = MathTex(r"\log_{10}(\text{relative error})").scale(0.6).next_to(axes, UP, buff=0.15)
         self.play(Create(axes), FadeIn(xl), FadeIn(yl), run_time=1.5)
         for i, (name, exact, fn, col) in enumerate(quantities):
-            pts = [axes.c2p(np.log10(n), max(np.log10(max(abs(fn(n) - exact) / abs(exact), 1e-16)), -10.5)) for n in Ns]
+            pts = [axes.c2p(np.log10(n), max(np.log10(max(abs(fn(n) - exact) / abs(exact), 1e-16)), -15.5)) for n in Ns]
             line = VMobject(color=col, stroke_width=4).set_points_as_corners(pts)
             dots = VGroup(*[Dot(p, color=col, radius=0.06) for p in pts])
             leg = Text(name, font_size=22, color=col).move_to(RIGHT * 5.3 + UP * (1.2 - 0.6 * i))
@@ -674,7 +671,6 @@ class Verification(TimedScene):
         self.pad_to()
 
 
-# ================================================================== 6:10-6:30  CONCLUSION AND CREDITS
 class Conclusion(TimedScene):
     DURATION = 20
 
