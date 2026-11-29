@@ -1,5 +1,3 @@
-"""Numerical verification for the polar curves report (Group 5).
-Exact value vs composite trapezoid rule with N subintervals."""
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -15,9 +13,11 @@ def trap_n(fun, a, b, n):
 card  = lambda t: 1 + np.cos(t)
 dcard = lambda t: -np.sin(t)
 rose  = lambda t: np.cos(2 * t)
-B = np.log((1 + np.sqrt(5)) / 2) / (np.pi / 2)
-A0 = 0.5
-naut = lambda t: A0 * np.exp(B * t)
+R_IN, R_OUT, TURNS = 60.0, 146.0, 750
+THETA = TAU * TURNS
+B = (R_OUT - R_IN) / THETA
+antider = lambda x: x * np.sqrt(x ** 2 + B ** 2) + B ** 2 * np.log(x + np.sqrt(x ** 2 + B ** 2))
+L_groove = (antider(R_OUT) - antider(R_IN)) / (2 * B)
 
 quantities = [
     ("Cardioid area, $r=1+\\cos\\theta$", 1.5 * np.pi,
@@ -28,8 +28,8 @@ quantities = [
      lambda n: trap_n(lambda t: 0.5 * rose(t) ** 2, -np.pi / 4, np.pi / 4, n)),
     ("Archimedean spiral area, $r=\\theta$", 4 * np.pi ** 3 / 3,
      lambda n: trap_n(lambda t: 0.5 * t ** 2, 0, TAU, n)),
-    ("Nautilus spiral length", np.sqrt(1 + B ** 2) / B * (naut(3 * np.pi) - A0),
-     lambda n: trap_n(lambda t: np.sqrt(naut(t) ** 2 + (B * naut(t)) ** 2), 0, 3 * np.pi, n)),
+    ("Vinyl groove length (mm)", L_groove,
+     lambda n: trap_n(lambda t: np.sqrt((R_IN + B * t) ** 2 + B ** 2), 0, THETA, n)),
 ]
 
 rows = []
@@ -43,7 +43,7 @@ Ns = [10, 20, 40, 80, 160, 320, 640, 1280]
 plt.figure(figsize=(6.2, 3.8))
 for (name, ex, fn), m in zip(quantities, "osd^v"):
     errs = [abs(fn(n) - ex) / abs(ex) for n in Ns]
-    if max(errs) < 1e-12:      # exact to machine precision (periodic integrand): skip on log plot
+    if max(errs) < 1e-12:
         continue
     plt.loglog(Ns, errs, marker=m, label=name)
 plt.loglog(Ns, [30 / n ** 2 for n in Ns], "k--", lw=1, label=r"slope $-2$ guide")
